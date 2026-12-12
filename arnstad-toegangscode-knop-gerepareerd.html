@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArnStad</title>
+<style>
+:root{--ink:#24213a;--purple:#5d43a6;--gold:#f2c65d;--paper:#fbf8f0;--card:#fff;--muted:#77738a;--line:#e9e3d7}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(120deg,#382c68,#7658b7);color:white;padding:22px max(20px,calc((100% - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-size:clamp(25px,4vw,36px);font-weight:900;letter-spacing:.5px}.tag{color:#e9ddff;font-size:13px}
+button,input,textarea{font:inherit}button{border:0;border-radius:12px;padding:10px 15px;background:var(--purple);color:white;font-weight:700;cursor:pointer}button:hover{filter:brightness(1.08)}button:focus-visible{outline:3px solid #f2c65d;outline-offset:3px}button:active{transform:translateY(1px)}button.secondary{background:#eee9f8;color:#40336b}button.gold{background:var(--gold);color:#392d55}
+main{max-width:1100px;margin:26px auto;padding:0 18px}
+.hero{background:#fff;border:1px solid var(--line);border-radius:22px;padding:25px;margin-bottom:20px;box-shadow:0 8px 25px #34245a0c}
+.hero h1{margin:0 0 6px;font-size:clamp(25px,4vw,36px)}.hero p{margin:0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.tile,.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 5px 18px #34245a09}
+.tile{cursor:pointer;text-align:left;color:var(--ink);min-height:130px}.tile .emoji{font-size:30px}.tile strong{display:block;font-size:18px;margin:5px 0}.tile span:last-child{color:var(--muted);font-size:14px}
+h2{margin:0 0 14px}h3{margin:0 0 8px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 16px}
+.hidden{display:none!important}.back{margin-bottom:14px}.muted{color:var(--muted)}.pill{display:inline-block;background:#f2edfc;color:#4e3a84;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700}
+label{display:block;font-weight:700;margin:12px 0 5px}input,textarea{width:100%;border:1px solid #dcd5e8;border-radius:10px;padding:10px;background:white;color:var(--ink)}textarea{min-height:90px;resize:vertical}.formrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.item{border-top:1px solid var(--line);padding:12px 0}.item:first-child{border-top:0}.price{font-weight:800;color:#4e3a84}
+.wheel{width:min(270px,75vw);aspect-ratio:1;border-radius:50%;margin:16px auto;background:conic-gradient(#f5d477 0 60deg,#c9b8ed 60deg 120deg,#f3a98f 120deg 180deg,#9cc9b3 180deg 240deg,#f2c4d5 240deg 300deg,#a9c5e8 300deg);border:8px solid white;box-shadow:0 0 0 2px var(--line);display:grid;place-items:center;text-align:center;font-size:24px;font-weight:900;padding:25px}
+.chatlog{height:230px;overflow:auto;background:#faf8ff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}.bubble{padding:8px 11px;border-radius:12px;margin:7px 0;max-width:90%;background:#eee9f8}.bubble.me{background:#e8f4ec;margin-left:auto}
+footer{text-align:center;color:var(--muted);padding:30px 15px;font-size:13px}
+@media(max-width:560px){header{padding:17px}.hero{padding:19px}.section-head{align-items:flex-start;flex-direction:column}}
+
+#townMap{position:relative;background-color:#e8f0df!important;background-image:
+ radial-gradient(ellipse at 18% 22%,#d4e5c7 0 11%,transparent 11.5%),
+ radial-gradient(ellipse at 82% 18%,#d4e5c7 0 13%,transparent 13.5%),
+ radial-gradient(ellipse at 78% 78%,#d4e5c7 0 12%,transparent 12.5%),
+ linear-gradient(90deg,rgba(255,255,255,.55) 1px,transparent 1px),
+ linear-gradient(rgba(255,255,255,.55) 1px,transparent 1px)!important;
+ background-size:auto,auto,auto,40px 40px,40px 40px!important;
+ box-shadow:inset 0 0 35px #718c5c22}
+#mapSvg{cursor:crosshair}
+.plot-shape{fill:#bda7ed!important;fill-opacity:.52!important;stroke:#6545a8!important;stroke-width:5!important;stroke-linejoin:round;cursor:pointer;pointer-events:all;transition:fill-opacity .15s,stroke-width .15s}
+.plot-shape:hover{fill-opacity:.78!important;stroke-width:7!important}
+.plot-edge{stroke:#6545a8;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.plot-post circle{filter:drop-shadow(0 2px 2px #34245a55)}
+.plot-label{font-size:18px;font-weight:800;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round;pointer-events:none}
+
+
+#codeGate{position:fixed;inset:0;z-index:99999;background:linear-gradient(135deg,#382c68,#7658b7);display:flex;align-items:center;justify-content:center;padding:20px}
+#codeGate .code-card{width:min(420px,100%);background:#fff;border-radius:22px;padding:28px;box-shadow:0 18px 60px #17102d55;text-align:center}
+#codeGate h1{margin:0 0 8px;color:#382c68}#codeGate p{color:#77738a;margin:0 0 16px}
+#codeGate input{text-align:center;font-size:20px;letter-spacing:3px;margin:6px 0 12px}
+#codeError{color:#b42318;font-weight:700;min-height:24px;margin-top:8px}
+</style>
+</head>
+<body>
+
+<div id="codeGate">
+ <div class="code-card">
+  <div style="font-size:42px">🐹</div>
+  <h1>Welkom bij ArnStad</h1>
+  <p>Voer de toegangscode in om de app te openen.</p>
+  <form id="codeForm">
+   <label for="appCode" style="text-align:left">Toegangscode</label>
+   <input id="appCode" type="password" placeholder="Voer de code in" autocomplete="off" required>
+   <button type="submit" style="width:100%">Open ArnStad</button>
+   <div id="codeError" role="alert"></div>
+  </form>
+ </div>
+</div>
+
+<header>
+ <div><div class="brand">🐹 ArnStad</div><div class="tag">De officiële website van Arnse Knagers</div></div>
+ <button class="gold" id="settingsBtn">⚙️ Settings</button>
+</header>
+<main>
+ <section id="home">
+  <div class="hero"><span class="pill">Welkom in Arnse Knagers</span><h1>Welkom in ArnStad! 🏙️</h1><p>Nieuws, gebouwen, de lotto en alles over onze bijzondere stad.</p></div>
+  <div class="grid">
+   <button type="button" class="tile" data-page="arn"><span class="emoji">👑</span><strong>Platform ARN</strong><span>De burgemeester en zijn stad</span></button>
+   <button type="button" class="tile" data-page="lotto"><span class="emoji">🎟️</span><strong>Platform Lotto</strong><span>Draai aan het namenwiel</span></button>
+   <button type="button" class="tile" data-page="bank"><span class="emoji">🏦</span><strong>De Bank</strong><span>De bank van ArnStad</span></button>
+   <button type="button" class="tile" data-page="huizen"><span class="emoji">🏡</span><strong>Huizen</strong><span>Bekijk en voeg huizen toe</span></button>
+   <button type="button" class="tile" data-page="nieuws"><span class="emoji">📰</span><strong>Nieuws</strong><span>Weetjes uit de stad</span></button>
+   <button type="button" class="tile" data-page="delen"><span class="emoji">🔗</span><strong>Delen</strong><span>Deel ArnStad met anderen</span></button>
+   <button type="button" class="tile" data-page="ai"><span class="emoji">🐹</span><strong>Hamster AI</strong><span>Chat met een hamster</span></button>
+   <button type="button" class="tile" data-page="gesprekken"><span class="emoji">📞</span><strong>Gesprekken</strong><span>Contacten en bellen</span></button>
+   <button type="button" class="tile" data-page="chatten"><span class="emoji">💬</span><strong>Chatten</strong><span>Stuur berichtjes in ArnStad</span></button>
+   <button type="button" class="tile" data-page="plattegrond"><span class="emoji">🗺️</span><strong>Plattegrond</strong><span>Maak gronden en voeg bewoners toe</span></button>
+  </div>
+ </section>
+
+ <section id="page" class="hidden">
+  <button class="secondary back" id="backBtn">← Terug naar ArnStad</button>
+  <div id="content"></div>
+ </section>
+</main>
+<footer>ArnStad • Een fantasiewebsite voor het stadje Arnse Knagers 🐹</footer>
+<script>
+const $=s=>document.querySelector(s);
+const pages={
+ arn:`<div class="panel"><h2>👑 Platform ARN</h2><h3>Burgemeester ARN</h3><p><b>Leeftijd:</b> 11 jaar</p><p><b>Functie:</b> Burgemeester van Arnse Knagers</p><p><b>Land:</b> België</p><p><b>Titel:</b> Rijkste man van Arnse Knagers 💰</p><p class="muted">Dit is het officiële burgemeesterprofiel van onze fantas stad.</p></div>`,
+ lotto:`<div class="panel"><h2>🎟️ Platform Lotto</h2><p>Voeg namen toe en laat het wiel een winnaar kiezen.</p><div class="formrow"><div><label for="names">Namen (één per regel)</label><textarea id="names" placeholder="ARN&#10;Viktor&#10;..."></textarea></div><div><div class="wheel" id="wheel">🎡<br>LOTTO</div><button id="spin">Draai het wiel!</button><p id="winner" aria-live="polite"></p></div></div></div>`,
+ bank:`<div class="panel"><h2>🏦 De Bank</h2><p><b>Baas:</b> Viktor</p><p><span class="pill">In bouwfase</span></p><p>De bank wordt nog gebouwd. Binnenkort kan ze de Arnse Knagers beheren!</p></div>`,
+ huizen:`<div class="panel"><h2>🏡 Huizen van ArnStad</h2><p>Voeg een huis of villa toe aan het stadsregister.</p><form id="houseForm"><div class="formrow"><div><label for="houseName">Naam van het huis</label><input id="houseName" required placeholder="Bijv. Villa Zonnestraal"></div><div><label for="resident">Naam bewoner</label><input id="resident" required placeholder="Wie woont er?"></div><div><label for="price">Prijs (Arnse Knagers)</label><input id="price" type="number" min="0" required placeholder="Bijv. 50"></div></div><p><button>Huis toevoegen</button></p></form><div id="houseList"><p class="muted">Nog geen huizen toegevoegd op deze pagina.</p></div></div>`,
+ nieuws:`<div class="panel"><h2>📰 Nieuws uit ArnStad</h2><form id="newsForm"><label for="newsText">Voeg een weetje of nieuwsbericht toe</label><textarea id="newsText" required placeholder="Wist je dat..."></textarea><p><button>Bericht plaatsen</button></p></form><div id="newsList"><p class="muted">Nog geen nieuwsberichten.</p></div></div>`,
+ delen:`<div class="panel"><h2>🔗 Deel ArnStad</h2><p>Vul het e-mailadres in van iemand met wie je ArnStad wilt delen. Vraag eerst of die persoon het goed vindt dat je het adres gebruikt.</p><form id="emailForm"><label for="friendEmail">E-mailadres</label><input id="friendEmail" type="email" required placeholder="naam@voorbeeld.be"><p><button>Maak deelbericht</button></p></form><div id="emailResult" class="item hidden"></div><p><button id="shareBtn">Deel website</button> <button class="secondary" id="copyBtn">Kopieer webadres</button></p><p class="muted">De website verstuurt zelf geen e-mails en bewaart het adres niet. Je kunt het deelbericht kopiëren en zelf versturen.</p><p id="shareStatus" aria-live="polite"></p></div>`,
+ ai:`<div class="panel"><h2>🐹 Chat met Hammy</h2><p>Hammy is een vrolijke, eenvoudige hamster-chat voor ArnStad.</p><div class="chatlog" id="chatlog"><div class="bubble">Piep piep! 🐹 Ik ben Hammy. Waarmee kan ik je helpen in ArnStad?</div></div><form id="chatForm"><label for="chatInput">Jouw bericht</label><div class="formrow"><input id="chatInput" required placeholder="Typ iets tegen Hammy..."><button type="submit">Verstuur</button></div></form><p class="muted">Hammy heeft verschillende antwoorden en reageert op woorden en onderwerpen. Hij is nog geen echte online AI.</p></div>`,
+ gesprekken:`<div class="panel"><h2>📞 Gesprekken in ArnStad</h2><p>Voeg contacten toe aan je eigen lijst.</p><form id="contactForm"><label for="contactName">Naam van contact</label><input id="contactName" required maxlength="40" placeholder="Bijv. Viktor"><p><button>Contact toevoegen</button></p></form><div id="contactList"></div><p class="muted">De belknop is voorlopig een voorbeeld. Echt bellen tussen verschillende toestellen vereist een online belserver. Vraag altijd toestemming voordat je iemand belt.</p></div>`,
+ plattegrond:`<div class="panel">
+  <h2>🗺️ Plattegrond van ArnStad</h2>
+  <p>Druk op Maken, plaats minstens drie paaltjes op de kaart en druk daarna op Verbind.</p>
+  <div class="formrow">
+   <button type="button" id="makePlot">Maken</button>
+   <button type="button" class="secondary" id="connectPlot">Verbind</button>
+   <button type="button" class="secondary" id="clearPlot">Wis laatste grond</button>
+  </div>
+  <p id="mapHelp" class="muted" aria-live="polite">Druk op Maken om paaltjes te plaatsen.</p>
+  <div id="townMap" style="width:100%;height:420px;border:2px solid #d8d0e8;border-radius:16px;overflow:hidden;background:#f0eddf;background-image:linear-gradient(#d9e2d2 1px,transparent 1px),linear-gradient(90deg,#d9e2d2 1px,transparent 1px);background-size:32px 32px">
+   <svg id="mapSvg" viewBox="0 0 800 420" preserveAspectRatio="none" style="width:100%;height:100%;display:block;touch-action:pan-y">
+    <path d="M0 335 C150 290 240 375 370 320 S620 280 800 330" fill="none" stroke="#9bc5e4" stroke-width="24" opacity=".8"/>
+    <text x="20" y="28" fill="#655c75" font-size="16">ArnStad</text>
+   </svg>
+  </div>
+  <p class="muted">Klik op een verbonden stuk grond om de naam van de bewoner toe te voegen. De plattegrond wordt op dit toestel bewaard.</p>
+  <div id="plotList"></div>
+ </div>`,
+ chatten:`<div class="panel"><h2>💬 Chatten in ArnStad</h2><p>Schrijf een berichtje in de ArnStad-chat.</p><div class="chatlog" id="townChatLog" aria-live="polite"></div><form id="townChatForm"><label for="townChatName">Jouw naam</label><input id="townChatName" maxlength="30" required placeholder="Bijv. ARN"><label for="townChatMessage">Bericht</label><textarea id="townChatMessage" maxlength="500" required placeholder="Typ je bericht..."></textarea><p><button>Bericht versturen</button></p></form><p class="muted">Dit is voorlopig een lokale chat: berichten zijn alleen zichtbaar op dit toestel. Voor een gezamenlijke chat voor iedereen is een online server nodig. Deel geen privégegevens.</p></div>`,
+};
+function openPage(id){$('#home').classList.add('hidden');$('#page').classList.remove('hidden');$('#content').innerHTML=pages[id]||'<p>Platform niet gevonden.</p>';wire(id);window.scrollTo(0,0)}
+document.addEventListener('click',e=>{
+ const tile=e.target.closest('[data-page]');
+ if(tile){e.preventDefault();openPage(tile.dataset.page);}
+});
+$('#settingsBtn').addEventListener('click',()=>{if($('#home').classList.contains('hidden')){$('#home').classList.remove('hidden');$('#page').classList.add('hidden')}else{$('#home').scrollIntoView({behavior:'smooth'})}});
+$('#backBtn').addEventListener('click',()=>{$('#page').classList.add('hidden');$('#home').classList.remove('hidden')});
+function wire(id){
+ if(id==='lotto'){$('#spin').onclick=()=>{let n=$('#names').value.split(/[\\r\\n,]+/).map(x=>x.trim()).filter(Boolean);if(!n.length){$('#winner').textContent='Voeg eerst namen toe!';return}$('#winner').textContent='🎉 De winnaar is: '+n[Math.floor(Math.random()*n.length)]+'!';$('#wheel').textContent='🐹🎉'}}
+ if(id==='huizen')$('#houseForm').onsubmit=e=>{e.preventDefault();let box=$('#houseList');if(box.querySelector('.muted'))box.innerHTML='';let d=document.createElement('div');d.className='item';let name=$('#houseName').value,res=$('#resident').value,price=$('#price').value;let strong=document.createElement('strong');strong.textContent=name;let p=document.createElement('p');p.textContent='Bewoner: '+res;let span=document.createElement('span');span.className='price';span.textContent=price+' Arnse Knagers';d.append(strong,p,span);box.append(d);e.target.reset()}
+ if(id==='nieuws')$('#newsForm').onsubmit=e=>{e.preventDefault();let box=$('#newsList');if(box.querySelector('.muted'))box.innerHTML='';let p=document.createElement('div');p.className='item';p.textContent=$('#newsText').value;box.prepend(p);e.target.reset()}
+ if(id==='delen'){let url=location.href;$('#emailForm').onsubmit=e=>{e.preventDefault();let email=$('#friendEmail').value.trim();let box=$('#emailResult');box.classList.remove('hidden');box.textContent='Deelbericht voor '+email+': Bekijk ArnStad! '+url+' — Kopieer dit bericht en verstuur het zelf.';let copy=document.createElement('button');copy.className='secondary';copy.textContent='Kopieer deelbericht';copy.onclick=async()=>{try{await navigator.clipboard.writeText('Bekijk ArnStad! '+url);$('#shareStatus').textContent='Deelbericht gekopieerd!'}catch{$('#shareStatus').textContent='Kopieer het bericht hierboven.'}};box.append(document.createElement('br'),copy)};$('#copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(url);$('#shareStatus').textContent='Webadres gekopieerd!'}catch{$('#shareStatus').textContent='Kopieer het webadres uit de adresbalk van je browser.'}};$('#shareBtn').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'ArnStad',text:'Bekijk ArnStad!',url})}catch{}}else $('#shareStatus').textContent='Gebruik “Kopieer webadres” om de link te delen.'}}
+ if(id==='ai'){
+  const hammyReplies = {
+    greeting: [
+      'Piep piep! Leuk dat je er bent! Wat gaan we vandaag in ArnStad doen? 🐹',
+      'Hoi hoi! Hammy is klaar voor een gezellig gesprek. Waar ben je benieuwd naar?',
+      'Een grote hamsterbegroeting! Vertel, wat houdt je bezig? 🐹'
+    ],
+    bank: [
+      'Over de bank! 🏦 Viktor is daar de baas. Wil je iets weten over sparen, geld of de bouw van de bank?',
+      'Piep! De bank van ArnStad hoort bij Viktor. Wat zou jij daar graag geregeld zien?',
+      'Interessant onderwerp! De bank is nog in ontwikkeling. Misschien kunnen we samen ideeën bedenken voor nieuwe functies.'
+    ],
+    mayor: [
+      'Burgemeester ARN staat aan het roer van ArnStad! 👑 Wat vind jij dat een burgemeester zeker moet regelen?',
+      'Hoera voor ARN! Heb jij een idee om ArnStad nog leuker te maken?',
+      'Piep piep! ARN is de burgemeester. Zullen we eens nadenken over een nieuw plan voor de stad?'
+    ],
+    lotto: [
+      'De lotto! 🎟️ Dat maakt de stad spannend. Je kan natuurlijk nooit zeker weten wie wint.',
+      'Piep! Wat zou ArnStad met een leuke lotto kunnen doen? Heb jij een idee voor de prijzen?',
+      'Veel succes aan iedereen die meedoet! Wat zou volgens jou een leuke, eerlijke lotto-regel zijn?'
+    ],
+    homes: [
+      'Huizen zijn belangrijk in ArnStad! 🏠 Wil je praten over nieuwe huizen, bewoners of bouwgrond?',
+      'Misschien heeft ArnStad wel een nieuwe woonwijk nodig. Hoe zou die eruitzien?',
+      'Piep! Een stad heeft gezellige buurten nodig. Wat moet er zeker in een goede buurt zijn?'
+    ],
+    map: [
+      'De plattegrond helpt ons ArnStad te bouwen. 🗺️ Wil je nieuwe percelen maken of bewoners toevoegen?',
+      'Leuk! Op de plattegrond kan je grond afbakenen. Waar zou jij graag een nieuw gebouw zetten?',
+      'Piep piep! Denk aan wegen, huizen en pleinen. Wat mist er nog op de kaart?'
+    ],
+    news: [
+      'Nieuws uit ArnStad! 📰 Wat is er volgens jou vandaag gebeurd in de stad?',
+      'Dat klinkt als iets voor het stadsnieuws. Wil je er een korte nieuwstitel van maken?',
+      'Hammy is benieuwd! Welk nieuws moeten alle inwoners zeker lezen?'
+    ],
+    ideas: [
+      'Dat is een tof idee! Hoe zou dat precies werken in ArnStad?',
+      'Ik vind het leuk dat je meedenkt. Wat zou de eerste stap zijn om dat idee uit te voeren?',
+      'Piep! Daar kunnen we iets mee. Wie zou daarbij kunnen helpen?'
+    ],
+    question: [
+      'Goede vraag! Ik kan je helpen nadenken. Kan je me iets meer vertellen over wat je precies bedoelt?',
+      'Hmm, even denken met mijn hamsterhersenen... Bedoel je dit voor ArnStad, of vraag je iets algemeens?',
+      'Interessante vraag! Ik weet niet alles, maar ik probeer mee te denken. Wat weet je er zelf al over?'
+    ],
+    default: [
+      'Vertel eens wat meer! Ik luister met mijn grote hamsteroren. 🐹',
+      'Dat is interessant. Wat vind jij daar zelf het belangrijkste aan?',
+      'Piep piep! Ik wil je goed begrijpen. Kan je daar een voorbeeld van geven?',
+      'Daar kunnen we over praten! Heeft dit met ArnStad te maken?',
+      'Ik ben benieuwd naar je volgende idee. Hoe zou jij dat aanpakken?'
+    ]
+  };
+  const pickReply = (text) => {
+    const t = text.toLowerCase();
+    let category = 'default';
+    if (/^(hoi|hallo|hey|dag|goeiemorgen|goedenavond)\b/.test(t)) category = 'greeting';
+    else if (/bank|viktor|sparen|geld/.test(t)) category = 'bank';
+    else if (/burgemeester|\barn\b/.test(t)) category = 'mayor';
+    else if (/lotto|lot|winnen|prijs/.test(t)) category = 'lotto';
+    else if (/huis|huizen|woning|wonen|buurt/.test(t)) category = 'homes';
+    else if (/kaart|plattegrond|perceel|grond|weg/.test(t)) category = 'map';
+    else if (/nieuws|krant|bericht/.test(t)) category = 'news';
+    else if (/idee|misschien|zou|kunnen we/.test(t)) category = 'ideas';
+    else if (/\?$|^(wat|wie|waar|wanneer|waarom|hoe|kan|mag|is|zijn)\b/.test(t)) category = 'question';
+    const choices = hammyReplies[category];
+    let last = Number(sessionStorage.getItem('hammyLast_' + category) || -1);
+    let next = Math.floor(Math.random() * choices.length);
+    if (choices.length > 1 && next === last) next = (next + 1) % choices.length;
+    sessionStorage.setItem('hammyLast_' + category, String(next));
+    return choices[next];
+  };
+  $('#chatForm').onsubmit=e=>{
+    e.preventDefault();
+    const val=$('#chatInput').value.trim();
+    if(!val)return;
+    const log=$('#chatlog');
+    const u=document.createElement('div');u.className='bubble me';u.textContent=val;log.append(u);
+    const a=document.createElement('div');a.className='bubble';a.textContent=pickReply(val);log.append(a);
+    log.scrollTop=log.scrollHeight;e.target.reset();
+  };
+}
+
+ if(id==='plattegrond'){
+  const svg=$('#mapSvg'),help=$('#mapHelp'),list=$('#plotList'),key='arnstadPlattegrondV2';
+  const NS='http://www.w3.org/2000/svg';
+  let plots=[];
+  try{
+   const data=JSON.parse(localStorage.getItem(key)||localStorage.getItem('arnstadPlattegrondV1')||'{"plots":[]}');
+   plots=Array.isArray(data.plots)?data.plots:[];
+   plots.forEach(p=>{p.connected=!!p.connected;p.resident=p.resident||'';p.points=Array.isArray(p.points)?p.points:[]});
+  }catch{plots=[]}
+  let placing=false,drag=null;
+  const make=(tag,attrs={})=>{const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));return n};
+  const save=()=>localStorage.setItem(key,JSON.stringify({plots}));
+  function setResident(i){
+   const plot=plots[i];
+   if(!plot)return;
+   const editor=document.createElement('div');
+   editor.className='item';
+   const label=document.createElement('label');
+   label.textContent='Naam van de inwoner van grond '+(i+1);
+   const input=document.createElement('input');
+   input.type='text';input.maxLength=50;input.placeholder='Typ de naam van de inwoner';
+   input.value=plot.resident||'';
+   const actions=document.createElement('div');
+   actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
+   const saveButton=document.createElement('button');
+   saveButton.type='button';saveButton.textContent='Bewaar naam';
+   const cancelButton=document.createElement('button');
+   cancelButton.type='button';cancelButton.className='secondary';cancelButton.textContent='Annuleren';
+   saveButton.addEventListener('click',()=>{
+    plot.resident=input.value.trim();
+    save();render();
+    help.textContent=plot.resident?'Inwoner opgeslagen: '+plot.resident+'.':'De bewonersnaam is leeggemaakt.';
+   });
+   cancelButton.addEventListener('click',()=>{editor.remove();help.textContent='Naam aanpassen geannuleerd.'});
+   actions.append(saveButton,cancelButton);
+   editor.append(label,input,actions);
+   list.prepend(editor);
+   input.focus();
+   help.textContent='Vul de naam in en druk op Bewaar naam.';
+  }
+  function render(){
+   svg.querySelectorAll('.plot-shape,.plot-edge,.plot-post,.plot-label').forEach(n=>n.remove());
+   plots.forEach((plot,i)=>{
+    if(plot.connected&&plot.points.length>=3){
+     const poly=make('polygon',{points:plot.points.map(p=>p.x+','+p.y).join(' '),class:'plot-shape','data-plot':i,style:'pointer-events:all;cursor:pointer'});
+     poly.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();setResident(i)});
+     svg.append(poly);
+     const cx=plot.points.reduce((s,p)=>s+p.x,0)/plot.points.length;
+     const cy=plot.points.reduce((s,p)=>s+p.y,0)/plot.points.length;
+     const label=make('text',{x:cx,y:cy-3,fill:'#392766','text-anchor':'middle',class:'plot-label'});
+     label.textContent=plot.resident||'＋ Bewoner toevoegen';
+     svg.append(label);
+    }else if(plot.points.length>1){
+     const line=make('polyline',{points:plot.points.map(p=>p.x+','+p.y).join(' '),fill:'none',class:'plot-edge'});
+     svg.append(line);
+    }
+    plot.points.forEach((p,j)=>{
+     const g=make('g',{class:'plot-post',style:'cursor:grab'});
+     g.append(make('line',{x1:p.x,y1:p.y+8,x2:p.x,y2:p.y+21,stroke:'#6545a8','stroke-width':'4','stroke-linecap':'round'}));
+     g.append(make('circle',{cx:p.x,cy:p.y,r:'9',fill:'#6545a8',stroke:'#fff','stroke-width':'3'}));
+     g.addEventListener('pointerdown',e=>{
+      if(placing)return;
+      e.stopPropagation();drag={plot:i,point:j};
+      try{g.setPointerCapture(e.pointerId)}catch{}
+     });
+     svg.append(g);
+    });
+   });
+   list.innerHTML='';
+   if(!plots.length){const p=document.createElement('p');p.className='muted';p.textContent='Nog geen gronden gemaakt.';list.append(p)}
+   plots.forEach((plot,i)=>{
+    const row=document.createElement('div');row.className='item';
+    const title=document.createElement('strong');title.textContent='🏡 Grond '+(i+1);
+    const resident=document.createElement('p');resident.textContent='Inwoner: '+(plot.resident||'Nog niet ingevuld');
+    const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='Naam aanpassen';edit.onclick=()=>setResident(i);
+    row.append(title,resident,edit);list.append(row);
+   });
+  }
+  $('#makePlot').onclick=()=>{
+   plots.push({points:[],resident:'',connected:false});placing=true;save();render();
+   help.textContent='Plaats minstens drie paaltjes door op verschillende plekken op de kaart te klikken.';
+  };
+  $('#connectPlot').onclick=()=>{
+   const plot=plots[plots.length-1];
+   if(!plot||plot.points.length<3){help.textContent='Je hebt minstens drie paaltjes nodig. Plaats er nog een paar.';return}
+   plot.connected=true;placing=false;save();render();
+   help.textContent='Mooi! De buitenrand is nu gesloten. Klik ergens binnen de paarse grond om de inwoner in te vullen.';
+  };
+  $('#clearPlot').onclick=()=>{
+   if(plots.length)plots.pop();placing=false;drag=null;save();render();
+   help.textContent='De laatste grond is verwijderd. Druk op Maken voor een nieuwe grond.';
+  };
+  svg.addEventListener('click',e=>{
+   if(!placing)return;
+   const r=svg.getBoundingClientRect(),plot=plots[plots.length-1];
+   if(!plot||plot.connected)return;
+   const x=Math.round(Math.max(8,Math.min(792,(e.clientX-r.left)/r.width*800)));
+   const y=Math.round(Math.max(8,Math.min(412,(e.clientY-r.top)/r.height*420)));
+   plot.points.push({x,y});save();render();
+   help.textContent='Paaltje '+plot.points.length+' geplaatst. Zet nog minstens twee paaltjes en druk op Verbind.';
+  });
+  svg.addEventListener('pointermove',e=>{
+   if(!drag)return;
+   const r=svg.getBoundingClientRect(),plot=plots[drag.plot],p=plot.points[drag.point];
+   p.x=Math.round(Math.max(8,Math.min(792,(e.clientX-r.left)/r.width*800)));
+   p.y=Math.round(Math.max(8,Math.min(412,(e.clientY-r.top)/r.height*420)));
+   const post=svg.querySelectorAll('.plot-post')[plots.slice(0,drag.plot).reduce((n,p)=>n+p.points.length,0)+drag.point];
+   if(post){
+    post.querySelector('circle').setAttribute('cx',p.x);post.querySelector('circle').setAttribute('cy',p.y);
+    post.querySelector('line').setAttribute('x1',p.x);post.querySelector('line').setAttribute('x2',p.x);
+    post.querySelector('line').setAttribute('y1',p.y+8);post.querySelector('line').setAttribute('y2',p.y+21);
+   }
+  });
+  svg.addEventListener('pointerup',()=>{if(drag){drag=null;save();render()}});
+  render();
+ }
+ if(id==='chatten'){
+   const key='arnstadChatBerichten';
+   const log=$('#townChatLog');
+   const messages=JSON.parse(localStorage.getItem(key)||'[]');
+   function renderChat(){
+     log.innerHTML='';
+     if(!messages.length){const p=document.createElement('p');p.className='muted';p.textContent='Nog geen berichten. Begin de chat!';log.append(p);return}
+     messages.forEach(msg=>{const b=document.createElement('div');b.className='bubble';const n=document.createElement('strong');n.textContent=msg.name+': ';const t=document.createElement('span');t.textContent=msg.text;b.append(n,t);log.append(b)});
+     log.scrollTop=log.scrollHeight;
+   }
+   $('#townChatForm').onsubmit=e=>{e.preventDefault();const name=$('#townChatName').value.trim();const text=$('#townChatMessage').value.trim();if(!name||!text)return;messages.push({name,text});localStorage.setItem(key,JSON.stringify(messages));$('#townChatMessage').value='';renderChat()};
+   renderChat();
+ }
+ if(id==='gesprekken'){
+   const key='arnstadGesprekkenContacten';
+   const contacts=JSON.parse(localStorage.getItem(key)||'[]');
+   const list=$('#contactList');
+   function renderContacts(){
+     list.innerHTML='';
+     if(!contacts.length){const p=document.createElement('p');p.className='muted';p.textContent='Nog geen contacten toegevoegd.';list.append(p);return}
+     contacts.forEach((name,index)=>{const row=document.createElement('div');row.className='item';const strong=document.createElement('strong');strong.textContent='👤 '+name+' ';const call=document.createElement('button');call.className='secondary';call.textContent='📞 Bellen';call.onclick=()=>alert('Echt bellen is nog niet actief. Daarvoor is een online belserver nodig.');const remove=document.createElement('button');remove.className='secondary';remove.style.marginLeft='8px';remove.textContent='Verwijderen';remove.onclick=()=>{contacts.splice(index,1);localStorage.setItem(key,JSON.stringify(contacts));renderContacts()};row.append(strong,call,remove);list.append(row)});
+   }
+   $('#contactForm').onsubmit=e=>{e.preventDefault();const name=$('#contactName').value.trim();if(!name)return;if(contacts.some(x=>x.toLowerCase()===name.toLowerCase())){alert('Dit contact staat al in je lijst.');return}contacts.push(name);localStorage.setItem(key,JSON.stringify(contacts));e.target.reset();renderContacts()};
+   renderContacts();
+ }
+
+}
+</script>
+
+<script>
+(()=>{
+ const gate=document.getElementById('codeGate');
+ const form=document.getElementById('codeForm');
+ const input=document.getElementById('appCode');
+ const button=form ? form.querySelector('button[type="submit"]') : null;
+ const error=document.getElementById('codeError');
+
+ if(!gate || !form || !input || !button || !error) return;
+
+ let unlocked=false;
+ function unlockApp(event){
+  if(event) event.preventDefault();
+  if(unlocked) return;
+
+  const entered=(input.value || '').trim().toLowerCase();
+  if(entered === 'arnstad'){
+   unlocked=true;
+   error.textContent='';
+   gate.style.display='none';
+   gate.setAttribute('aria-hidden','true');
+   document.body.style.overflow='';
+  }else{
+   error.textContent='Dat is niet de juiste code. Probeer opnieuw.';
+   input.value='';
+   input.focus();
+  }
+ }
+
+ // Werkt zowel met de paarse knop als met Enter op het toetsenbord.
+ form.addEventListener('submit',unlockApp);
+ button.addEventListener('click',unlockApp);
+ input.addEventListener('keydown',event=>{
+  if(event.key==='Enter') unlockApp(event);
+ });
+
+ input.focus();
+})();
+</script>
+
+</body></html>
